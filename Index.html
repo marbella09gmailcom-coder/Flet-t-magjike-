@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="sq">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fletët Magjike</title>
+
+<style>
+:root{
+--burgundy:#6b0f1a;
+--hotblue:#007bff;
+--bg:#f4f1ea;
+}
+
+body{
+margin:0;
+font-family:Georgia, serif;
+background:var(--bg);
+}
+
+/* HEADER */
+header{
+background:linear-gradient(90deg,var(--burgundy),var(--hotblue));
+color:white;
+padding:20px;
+text-align:center;
+font-size:26px;
+}
+
+/* CONTAINER */
+.container{
+max-width:1100px;
+margin:auto;
+padding:20px;
+}
+
+/* LOGIN */
+.card{
+background:white;
+padding:20px;
+border-radius:12px;
+box-shadow:0 5px 15px rgba(0,0,0,0.1);
+}
+
+input{
+width:100%;
+padding:10px;
+margin:8px 0;
+border-radius:8px;
+}
+
+/* BUTTON */
+button{
+padding:10px;
+border:none;
+border-radius:8px;
+color:white;
+cursor:pointer;
+margin:3px;
+}
+
+.btn-main{background:var(--burgundy);}
+.btn-like{background:var(--hotblue);}
+
+/* GENRES */
+.genres{
+display:flex;
+gap:10px;
+flex-wrap:wrap;
+margin:15px 0;
+}
+
+.genres button{
+background:#ddd;
+color:#333;
+}
+
+.genres button.active{
+background:var(--burgundy);
+color:white;
+}
+
+/* BOOKS */
+.books{
+display:grid;
+grid-template-columns:repeat(auto-fit,minmax(200px,1fr));
+gap:20px;
+}
+
+.book{
+background:white;
+border-radius:10px;
+overflow:hidden;
+transition:0.3s;
+}
+
+.book:hover{transform:scale(1.05);}
+
+.book img{
+width:100%;
+height:230px;
+object-fit:cover;
+}
+
+.book-content{
+text-align:center;
+padding:10px;
+}
+
+/* MODAL */
+.modal{
+position:fixed;
+top:0;
+width:100%;
+height:100%;
+background:rgba(0,0,0,0.7);
+display:none;
+justify-content:center;
+align-items:center;
+}
+
+.modal-content{
+background:white;
+padding:20px;
+border-radius:10px;
+width:80%;
+text-align:center;
+}
+
+/* CHART */
+#chart{
+margin-top:20px;
+background:white;
+padding:10px;
+border-radius:10px;
+}
+
+.chart-bar{
+background:linear-gradient(90deg,var(--burgundy),var(--hotblue));
+color:white;
+margin:5px 0;
+padding:6px;
+border-radius:6px;
+}
+
+/* NAV */
+.nav{
+position:fixed;
+bottom:0;
+width:100%;
+background:var(--burgundy);
+display:flex;
+justify-content:center;
+padding:10px;
+}
+
+.nav button{
+background:none;
+}
+
+/* WELCOME SCREEN */
+#welcomeScreen{
+position:fixed;
+top:0;
+left:0;
+width:100%;
+height:100%;
+background:linear-gradient(135deg,#6b0f1a,#007bff);
+color:white;
+display:none;
+justify-content:center;
+align-items:center;
+text-align:center;
+font-size:28px;
+z-index:9999;
+}
+
+#welcomeScreen h1{
+animation:zoomIn 1.5s ease;
+}
+
+@keyframes zoomIn{
+from{transform:scale(0.5);opacity:0;}
+to{transform:scale(1);opacity:1;}
+}
+
+.hidden{display:none;}
+</style>
+</head>
+
+<body>
+
+<!-- WELCOME SCREEN -->
+<div id="welcomeScreen">
+<h1>✨ Mirësevjen vizitor në faqen tonë magjike ✨</h1>
+</div>
+
+<header>📚 Fletët Magjike</header>
+
+<div class="container">
+
+<div id="loginBox" class="card">
+<input id="email" placeholder="Email">
+<input id="password" type="password" placeholder="Password">
+<button class="btn-main" onclick="login()">Hyr</button>
+<button class="btn-main" onclick="guest()">Vizitor</button>
+</div>
+
+<div id="app" class="hidden">
+
+<h3 id="welcome"></h3>
+
+<input id="search" placeholder="🔍 Kërko..." onkeyup="filterBooks()">
+
+<div class="genres">
+<button onclick="setGenre(this,'all')" class="active">Të gjitha</button>
+<button onclick="setGenre(this,'fantasy')">Fantasy</button>
+<button onclick="setGenre(this,'romance')">Romance</button>
+<button onclick="setGenre(this,'science')">Science</button>
+<button onclick="setGenre(this,'classic')">Classic</button>
+</div>
+
+<div id="books" class="books"></div>
+
+<h3>📊 Librat më të pëlqyer</h3>
+<div id="chart"></div>
+
+</div>
+
+</div>
+
+<!-- MODAL -->
+<div id="modal" class="modal">
+<div class="modal-content">
+<img id="mImg" width="150">
+<h2 id="mTitle"></h2>
+<p id="mAuthor"></p>
+<p id="mDesc"></p>
+<p id="mMsg"></p>
+<button onclick="closeModal()" class="btn-main">Mbyll</button>
+</div>
+</div>
+
+<div id="nav" class="nav hidden">
+<button onclick="logout()">🚪 Logout</button>
+</div>
+
+<script>
+
+const booksDiv=document.getElementById("books");
+const chart=document.getElementById("chart");
+const modal=document.getElementById("modal");
+const mTitle=document.getElementById("mTitle");
+const mAuthor=document.getElementById("mAuthor");
+const mDesc=document.getElementById("mDesc");
+const mMsg=document.getElementById("mMsg");
+const mImg=document.getElementById("mImg");
+
+let likes={};
+let currentGenre="all";
+
+/* 30 LIBRA */
+let books=[
+{t:"Harry Potter",a:"Rowling",d:"Magji.",m:"Besimi në vetvete është fuqia më e madhe.",g:"fantasy",img:"https://covers.openlibrary.org/b/id/7984916-L.jpg"},
+{t:"Hobbit",a:"Tolkien",d:"Aventurë.",m:"Edhe më i vogli mund të ndryshojë botën.",g:"fantasy",img:"https://covers.openlibrary.org/b/id/6979861-L.jpg"},
+{t:"Narnia",a:"Lewis",d:"Botë magjike.",m:"Imagjinata të çon larg.",g:"fantasy",img:"https://covers.openlibrary.org/b/id/8232001-L.jpg"},
+{t:"Game of Thrones",a:"Martin",d:"Pushtet.",m:"Pushteti kërkon sakrifica.",g:"fantasy",img:"https://covers.openlibrary.org/b/id/8319256-L.jpg"},
+{t:"Alchemist",a:"Coelho",d:"Ëndrra.",m:"Ndiq zemrën tënde.",g:"fantasy",img:"https://covers.openlibrary.org/b/id/8231994-L.jpg"},
+
+{t:"Twilight",a:"Meyer",d:"Dashuri.",m:"Dashuria sfidon gjithçka.",g:"romance",img:"https://covers.openlibrary.org/b/id/8231856-L.jpg"},
+{t:"Pride and Prejudice",a:"Austen",d:"Dashuri.",m:"Mos gjyko pa njohur.",g:"romance",img:"https://covers.openlibrary.org/b/id/8228691-L.jpg"},
+{t:"Fault in Our Stars",a:"Green",d:"Dashuri.",m:"Momentet e vogla vlejnë shumë.",g:"romance",img:"https://covers.openlibrary.org/b/id/8225261-L.jpg"},
+{t:"Gone Girl",a:"Flynn",d:"Mister.",m:"E vërteta nuk është gjithmonë ajo që duket.",g:"romance",img:"https://covers.openlibrary.org/b/id/8232005-L.jpg"},
+{t:"Jane Eyre",a:"Brontë",d:"Jetë.",m:"Forca vjen nga brenda.",g:"romance",img:"https://covers.openlibrary.org/b/id/8235110-L.jpg"},
+
+{t:"Dune",a:"Herbert",d:"Sci-fi.",m:"Frika është armiku më i madh.",g:"science",img:"https://covers.openlibrary.org/b/id/8101356-L.jpg"},
+{t:"1984",a:"Orwell",d:"Distopi.",m:"Liria fillon nga mendimi.",g:"science",img:"https://covers.openlibrary.org/b/id/7222246-L.jpg"},
+{t:"Brave New World",a:"Huxley",d:"E ardhme.",m:"Teknologjia nuk zëvendëson shpirtin.",g:"science",img:"https://covers.openlibrary.org/b/id/8775116-L.jpg"},
+{t:"Inferno",a:"Brown",d:"Mister.",m:"Dija është fuqi.",g:"science",img:"https://covers.openlibrary.org/b/id/8232003-L.jpg"},
+{t:"Da Vinci Code",a:"Brown",d:"Sekrete.",m:"Çdo simbol ka një kuptim.",g:"science",img:"https://covers.openlibrary.org/b/id/8232004-L.jpg"},
+
+{t:"Dracula",a:"Stoker",d:"Horror.",m:"Frika lind nga e panjohura.",g:"classic",img:"https://covers.openlibrary.org/b/id/8234156-L.jpg"},
+{t:"Moby Dick",a:"Melville",d:"Det.",m:"Obsesi mund të të humbasë.",g:"classic",img:"https://covers.openlibrary.org/b/id/8100925-L.jpg"},
+{t:"Odyssey",a:"Homer",d:"Hero.",m:"Rruga është po aq e rëndësishme sa destinacioni.",g:"classic",img:"https://covers.openlibrary.org/b/id/8231852-L.jpg"},
+{t:"Iliad",a:"Homer",d:"Luftë.",m:"Lavdia ka një çmim.",g:"classic",img:"https://covers.openlibrary.org/b/id/8231851-L.jpg"},
+{t:"War and Peace",a:"Tolstoy",d:"Histori.",m:"Jeta është plot kontraste.",g:"classic",img:"https://covers.openlibrary.org/b/id/8232014-L.jpg"},
+
+{t:"Little Prince",a:"Exupéry",d:"Filozofi.",m:"Shiko me zemër.",g:"classic",img:"https://covers.openlibrary.org/b/id/8232010-L.jpg"},
+{t:"Book Thief",a:"Zusak",d:"Libra.",m:"Fjalët kanë fuqi.",g:"classic",img:"https://covers.openlibrary.org/b/id/8232011-L.jpg"},
+{t:"Kite Runner",a:"Hosseini",d:"Miqësi.",m:"Falja është shpëtim.",g:"classic",img:"https://covers.openlibrary.org/b/id/8232012-L.jpg"},
+{t:"Life of Pi",a:"Martel",d:"Besim.",m:"Besimi të mban gjallë.",g:"classic",img:"https://covers.openlibrary.org/b/id/8232013-L.jpg"},
+{t:"Sherlock Holmes",a:"Doyle",d:"Detektiv.",m:"Logjika është çelësi.",g:"classic",img:"https://covers.openlibrary.org/b/id/8221256-L.jpg"},
+
+{t:"It",a:"King",d:"Frikë.",m:"Përballu me frikën.",g:"science",img:"https://covers.openlibrary.org/b/id/8232006-L.jpg"},
+{t:"Hunger Games",a:"Collins",d:"Mbijetesë.",m:"Mos u dorëzo kurrë.",g:"science",img:"https://covers.openlibrary.org/b/id/8232007-L.jpg"},
+{t:"Maze Runner",a:"Dashner",d:"Labirint.",m:"Guximi hap rrugë.",g:"science",img:"https://covers.openlibrary.org/b/id/8232008-L.jpg"},
+{t:"Divergent",a:"Roth",d:"Shoqëri.",m:"Ji vetvetja.",g:"science",img:"https://covers.openlibrary.org/b/id/8232009-L.jpg"},
+{t:"Frankenstein",a:"Shelley",d:"Eksperiment.",m:"Shkenca ka përgjegjësi.",g:"science",img:"https://covers.openlibrary.org/b/id/8231996-L.jpg"}
+];
+
+/* LOGIN */
+function login(){
+if(email.value.includes("@")){
+localStorage.setItem("user",email.value);
+startApp();
+}else alert("Vendos email!");
+}
+
+function guest(){
+let name=prompt("Vendos emrin:");
+if(name){
+localStorage.setItem("user",name);
+alert("✨ Mirësevjen vizitor në faqen tonë magjike, "+name);
+startApp();
+}
+}
+
+/* START */
+function startApp(){
+document.getElementById("loginBox").style.display="none";
+document.getElementById("app").classList.remove("hidden");
+document.getElementById("nav").classList.remove("hidden");
+
+showWelcomeScreen();
+
+document.getElementById("welcome").innerText=
+"✨ Mirësevjen vizitor në faqen tonë magjike, "+
+localStorage.getItem("user");
+
+showBooks(books);
+}
+
+/* WELCOME SCREEN */
+function showWelcomeScreen(){
+let screen=document.getElementById("welcomeScreen");
+screen.style.display="flex";
+setTimeout(()=>{screen.style.display="none";},3000);
+}
+
+/* FILTER */
+function filterBooks(){
+let val=document.getElementById("search").value.toLowerCase();
+let filtered=books.filter(b=>
+(currentGenre==="all"||b.g===currentGenre)&&
+b.t.toLowerCase().includes(val)
+);
+showBooks(filtered);
+}
+
+function setGenre(btn,g){
+document.querySelectorAll(".genres button").forEach(b=>b.classList.remove("active"));
+btn.classList.add("active");
+currentGenre=g;
+filterBooks();
+}
+
+/* SHOW */
+function showBooks(data){
+booksDiv.innerHTML=data.map((b,i)=>`
+<div class="book">
+<img src="${b.img}">
+<div class="book-content">
+<h4>${b.t}</h4>
+<p>${b.a}</p>
+<button class="btn-main" onclick="openBook(${i})">Hap</button>
+<button class="btn-like" onclick="likeBook(${i})">❤️</button>
+</div>
+</div>
+`).join("");
+}
+
+/* LIKE + CHART */
+function likeBook(i){
+let t=books[i].t;
+likes[t]=(likes[t]||0)+1;
+updateChart();
+}
+
+function updateChart(){
+chart.innerHTML=Object.entries(likes).map(([t,c])=>
+`<div class="chart-bar">${t} (${c})</div>`
+).join("");
+}
+
+/* MODAL */
+function openBook(i){
+modal.style.display="flex";
+mTitle.innerText=books[i].t;
+mAuthor.innerText=books[i].a;
+mDesc.innerText=books[i].d;
+mMsg.innerText=books[i].m;
+mImg.src=books[i].img;
+}
+
+function closeModal(){
+modal.style.display="none";
+}
+
+/* LOGOUT */
+function logout(){
+localStorage.clear();
+location.reload();
+}
+
+/* AUTO LOGIN */
+if(localStorage.getItem("user")) startApp();
+
+</script>
+
+</body>
+</html>
